@@ -1,0 +1,9 @@
+{
+  "name": "pony-garden",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Mussukan Puutarha: a 2D fantasy pony gardening game for phones.",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
