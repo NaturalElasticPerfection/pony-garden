@@ -6,6 +6,8 @@ const Main = {
   screen: 'title', seedsOpen: false, shopOpen: false, last: 0, fps: 60,
 
   init() {
+    // wire the start button first, so it always works even if something below fails
+    $('btn-play').onclick = () => { try { Sfx.unlock(); Sfx.click(); } catch (e) {} this.play(); };
     Render.init($('game'));
     UI.init();
     if (!Game.load()) Game.newGame();
@@ -46,10 +48,14 @@ const Main = {
     this.last = ts;
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     // the world keeps living behind the title screen; it only stops when paused or the seed menu is open
-    if (this.screen === 'title' || (this.screen === 'play' && !this.seedsOpen && !this.shopOpen)) Game.update(dt);
-    Render.draw(Game);
-    if (this.screen === 'play') UI.refresh();
-    requestAnimationFrame(t => this.loop(t));
+    requestAnimationFrame(t => this.loop(t));   // keep going even if one frame fails
+    try {
+      if (this.screen === 'title' || (this.screen === 'play' && !this.seedsOpen && !this.shopOpen)) Game.update(dt);
+      Render.draw(Game);
+      if (this.screen === 'play') UI.refresh();
+    } catch (e) {
+      if (!this.reported) { this.reported = true; setTimeout(() => { throw e; }); }   // shows the error box once
+    }
   },
 };
 

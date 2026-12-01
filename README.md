@@ -97,7 +97,7 @@ Plants can be planted on top of each other; the newest one is always in front.
 | `www/css/style.css` | look of menus and buttons |
 
 After a change, reload the page. When you publish a new version, also bump the number in
-`www/sw.js` (`ponygarden-v3` → `ponygarden-v4`) so phones fetch the new files.
+`www/sw.js` (`ponygarden-v4` → `ponygarden-v5`) and the `?v=251` numbers in `www/index.html`, so phones and browsers fetch the new files.
 
 ## 6. Next: graphics
 

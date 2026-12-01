@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon-192.png">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/style.css?v=251">
 </head>
 <body>
 
@@ -120,16 +120,27 @@
     <div id="toast"></div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/species.js"></script>
-  <script src="js/hats.js"></script>
-  <script src="js/creatures.js"></script>
-  <script src="js/world.js"></script>
-  <script src="js/audio.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/action.js"></script>
-  <script src="js/render.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/main.js"></script>
+  <script>
+    /* If something breaks, show the error on screen instead of a frozen title page. */
+    window.addEventListener('error', function (e) {
+      var b = document.getElementById('crash');
+      if (!b) { b = document.createElement('div'); b.id = 'crash';
+        b.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#fff1f2;color:#9f1239;border:2px solid #fb7185;border-radius:12px;padding:10px 12px;font:13px/1.4 sans-serif;';
+        b.innerHTML = '<b>Oops, the game hit an error.</b> <button onclick="location.reload(true)" style="margin-left:8px">Reload</button><div id="crash-msg" style="margin-top:6px;word-break:break-word"></div>';
+        document.body.appendChild(b); }
+      document.getElementById('crash-msg').textContent = (e.message || 'error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : '');
+    });
+  </script>
+  <script src="js/config.js?v=251"></script>
+  <script src="js/species.js?v=251"></script>
+  <script src="js/hats.js?v=251"></script>
+  <script src="js/creatures.js?v=251"></script>
+  <script src="js/world.js?v=251"></script>
+  <script src="js/audio.js?v=251"></script>
+  <script src="js/game.js?v=251"></script>
+  <script src="js/action.js?v=251"></script>
+  <script src="js/render.js?v=251"></script>
+  <script src="js/ui.js?v=251"></script>
+  <script src="js/main.js?v=251"></script>
 </body>
 </html>
