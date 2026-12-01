@@ -153,3 +153,7 @@ button.round { width: 46px; height: 46px; border-radius: 50%; border: 3px solid 
 #screen-shop.legal .shop-card { background: #2b2d42; border-color: #4b5563; color: #f3f4f6; }
 #screen-shop.legal .shop-sub, #screen-shop.legal .ssize { color: #a3a3b8; }
 @media (max-height: 420px) { #btn-weapon { right: calc(112px + var(--safe-r)); width: 54px; height: 54px; } }
+
+/* ---------- 2.5: jump button ---------- */
+.pad.jump { color: #7c3aed; font-size: 32px; }
+@media (max-height: 420px) { #move { gap: 9px; } }

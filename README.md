@@ -60,6 +60,16 @@ Plants can be planted on top of each other; the newest one is always in front.
   Knocked-out ponies lie down with stars over their heads and then turn into big poops.
   Prices, police speed and so on are in `config.js`.
 
+**Version 2.5:**
+- **Jump** with ⤒. The **jetpack** (60 poop, Totally Legal Shop) lets you fly by holding ⤒; fly too high and fighter jet ponies subjugate you.
+- While armed, police come faster and faster without end, angry. SWAT helicopters drop special-force ponies by parachute.
+  Hungry plants eat helicopters, so some police go and dig up your hungry plants (the plants bite back).
+- The action music plays the whole time a weapon is out.
+- **Crossbow**: Jerska shows up and runs and jumps around dodging bolts. Hit him 3 times and he drops his legendary photo top hat.
+- **Miro** slaps bass on top of the häkkivarasto at the end of the garden. Walk close to hear it.
+- **Kulmakauppa** corner shop in the village: grab a drink, walk out, and everything gets wobbly for a while.
+- The photo cut-outs are in `www/img/` (`jerska-face.png`, `miro.png`); the code for all of the above is in `www/js/action.js`.
+
 ## 4. Switching on GitHub Pages (one time only)
 
 1. On GitHub open this repository → **Settings** → **Pages**.
@@ -87,7 +97,7 @@ Plants can be planted on top of each other; the newest one is always in front.
 | `www/css/style.css` | look of menus and buttons |
 
 After a change, reload the page. When you publish a new version, also bump the number in
-`www/sw.js` (`ponygarden-v2` → `ponygarden-v3`) so phones fetch the new files.
+`www/sw.js` (`ponygarden-v3` → `ponygarden-v4`) so phones fetch the new files.
 
 ## 6. Next: graphics
 

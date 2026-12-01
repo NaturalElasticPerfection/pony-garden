@@ -17,7 +17,7 @@ const HOUSES = [
   { x: 4430, w: 110, h: 88,  wall: '#fff1c9', roof: '#ff8fab' },
   { x: 4610, w: 80,  h: 120, wall: '#d8f3ff', roof: '#8f7bff', tower: true },
   { x: 4790, w: 124, h: 92,  wall: '#ffe0f0', roof: '#ff70a6', sign: 'HATS & MORE HATS', signCol: '#ff3d8b', shop: 'hats' },
-  { x: 5140, w: 100, h: 98,  wall: '#e8ffd8', roof: '#ffb36b' },
+  { x: 5140, w: 112, h: 96,  wall: '#fff7e0', roof: '#2a9d8f', sign: 'KULMAKAUPPA', signCol: '#e76f51', shop: 'market' },
   { x: 5320, w: 136, h: 92,  wall: '#5b5f73', roof: '#2b2d42', sign: 'TOTALLY LEGAL SHOP', signCol: '#39ff14', shop: 'legal' },
   { x: 5490, w: 80,  h: 125, wall: '#ffe9d6', roof: '#ff7b9c', tower: true },
 ];
@@ -261,6 +261,7 @@ const World = {
       if (hs.shop === 'legal') { ctx.shadowColor = hs.signCol; ctx.shadowBlur = 6; }
       ctx.fillText(hs.sign, x, y - h - 2.5); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
       if (hs.shop === 'hats') { ctx.save(); ctx.translate(x - w * 0.22 - 18, y - h * 0.62 - 6); drawHat(ctx, 'tophat', 58, t); ctx.restore(); }
+      if (hs.shop === 'market') ActionArt.market(ctx, hs, t);
       if (hs.shop === 'legal') { ctx.fillStyle = '#fff'; ctx.font = 'bold 6px sans-serif'; ctx.fillText('no questions', x - w * 0.22, y - h * 0.3); ctx.fillText('asked :)', x - w * 0.22, y - h * 0.3 + 7); }
     }
   },
@@ -324,6 +325,7 @@ const World = {
     const C = CONFIG;
     if (C.WELL_X > L && C.WELL_X < R) this.drawWell(ctx, C.WELL_X, game.water);
     if (C.COOP_X > L - 100 && C.COOP_X < R + 100) this.drawCoop(ctx, C.COOP_X, game.coopStore, t);
+    if (MIRO_X > L - 100 && MIRO_X < R + 100) ActionArt.miro(ctx, t);
     if (110 > L && 110 < R) this.drawSign(ctx, 110, CONFIG.PLAYER_NAME + "'s Garden", 0);
     const vs = C.VILLAGE_START - 60;
     if (vs > L && vs < R) this.drawSign(ctx, vs, C.VILLAGE_NAME, 1);

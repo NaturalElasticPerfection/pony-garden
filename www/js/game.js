@@ -37,16 +37,18 @@ const Game = {
   tool: 'seed', selected: 0, saveTimer: 0, lastZone: '',
   weapons: [], weapon: null, hats: ['straw'], hat: 'straw', bigPoop: 0, bigPoops: [],
   police: [], bullets: [], rockets: [], wanted: 0, spawnTimer: 0, subdue: 0, fireCool: 0, stun: 0,
-  input: { left: false, right: false, fire: false },
+  helis: [], jets: [], jerska: null, heliTimer: 3, jetTimer: 1, jetpack: false, jetCool: 0, beer: false, dizzy: 0,
+  input: { left: false, right: false, fire: false, up: false },
 
   newGame() {
     const C = CONFIG;
-    this.player = { x: C.START_X, facing: 1, moving: false, phase: 0 };
+    this.player = { x: C.START_X, facing: 1, moving: false, phase: 0, h: 0, vy: 0 };
     this.plants = []; this.gulls = []; this.particles = []; this.texts = [];
     this.water = 5; this.poop = C.START_POOP; this.coopStore = 2; this.coopTimer = 0;
     this.gullTimer = rand(6, 10); this.eaten = 0; this.tool = 'seed'; this.selected = 0;
     this.weapons = []; this.weapon = null; this.hats = ['straw']; this.hat = 'straw'; this.bigPoop = 0; this.bigPoops = [];
     this.police = []; this.bullets = []; this.rockets = []; this.wanted = 0; this.subdue = 0; this.stun = 0;
+    this.helis = []; this.jets = []; this.jerska = null; this.jetpack = false; this.jetCool = 0; this.beer = false; this.dizzy = 0;
     this.spawnLife();
   },
 
@@ -70,6 +72,7 @@ const Game = {
     if (Math.abs(x - C.COOP_X) < 80) return 'coop';
     if (Math.abs(x - SHOP_HATS_X) < 45) return 'hatshop';
     if (Math.abs(x - SHOP_LEGAL_X) < 45) return 'legalshop';
+    if (Math.abs(x - MARKET_X) < 45) return 'market';
     if (x >= C.VILLAGE_START - 40) return 'village';
     return 'garden';
   },
@@ -88,6 +91,7 @@ const Game = {
     if (this.weapon) return ['🔥', 'FIRE!', 'actNothing'];
     if (z === 'hatshop') return ['🎩', 'Hat shop', 'actHatShop'];
     if (z === 'legalshop') return ['🕶️', 'Enter shop', 'actLegalShop'];
+    if (z === 'market') return this.beer ? ['🍺', 'Walk out!', 'actNothing'] : ['🍺', 'Grab a beer', 'actBeer'];
     if (z === 'well') return ['🪣', this.water >= CONFIG.WATER_MAX ? 'Can is full' : 'Fill water', 'actFill'];
     if (z === 'coop') return ['🐔', this.coopStore ? `Collect poop (${this.coopStore})` : 'Coop (empty)', 'actCollect'];
     if (this.tool === 'water') return ['💧', 'Water', 'actWater'];
@@ -266,17 +270,19 @@ const Game = {
     this.updateGulls(dt);
     this.updateWeapons(dt);
     this.updatePolice(dt);
+    this.updateAction(dt);
     // big poops on the path: walk over them to pick them up
     for (const b of this.bigPoops) {
-      if (Math.abs(b.x - P.x) < 22) {
-        b.taken = true; this.bigPoop++;
-        this.text(b.x, PATH_Y - 40, '+1 BIG 💩', '#9b6b4b'); Sfx.collect();
+      if (Math.abs(b.x - P.x) < 22 && P.h < 30) {
+        b.taken = true;
+        if (b.kind === 'hat') {
+          if (!this.hats.includes('jerska')) this.hats.push('jerska');
+          this.hat = 'jerska'; UI.toast("🎩 You got Jerska's Legendary Top Hat!"); Sfx.buy();
+        } else { this.bigPoop++; this.text(b.x, PATH_Y - 40, '+1 BIG 💩', '#9b6b4b'); Sfx.collect(); }
       }
     }
     this.bigPoops = this.bigPoops.filter(b => !b.taken);
-    const chasing = this.police.some(c => c.state === 'chase');
-    if (chasing && !Music.playing) Music.start();
-    if (!chasing && Music.playing) Music.stop();
+
     this.updateNpcs(dt);
     this.updateChickens(dt);
     this.updateButterflies(dt);
@@ -327,7 +333,7 @@ const Game = {
           g.rolled.add(p);
           if (Math.random() < C.SNAP_CHANCE) {
             const by = GROUND_Y + p.z;
-            p.snap = { t: 0, gull: g, tx: g.x - p.x, ty: g.y - by, done: false };
+            p.snap = { t: 0, kind: 'gull', target: g, tx: g.x - p.x, ty: g.y - by, done: false };
             g.caught = true; g.scared = 1;
             break;
           }
@@ -358,10 +364,14 @@ const Game = {
       S.done = true;
       const by = GROUND_Y + p.z;
       const gx = p.x + S.tx, gy = by + S.ty;
-      this.gulls = this.gulls.filter(g => g !== S.gull);
-      for (let i = 0; i < 12; i++) this.particle(gx, gy, rand(-70, 70), rand(-80, 10), rand(1.5, 2.6), i % 3 ? '#ffffff' : '#c9d2db', 3, 'feather');
+      if (S.kind === 'heli') { this.downHeli(S.target); this.eaten++; }
+      else if (S.kind === 'cop') { this.hurt(S.target, 99, 1); }
+      else {
+        this.gulls = this.gulls.filter(g => g !== S.target);
+        for (let i = 0; i < 12; i++) this.particle(gx, gy, rand(-70, 70), rand(-80, 10), rand(1.5, 2.6), i % 3 ? '#ffffff' : '#c9d2db', 3, 'feather');
+        this.eaten++;
+      }
       this.text(gx, gy - 10, 'CHOMP!', '#ff3d7f', true);
-      this.eaten++;
       p.chew = 2.6; p.g = Math.min(1, p.g + 0.05);
       Sfx.chomp();
       for (const n of this.npcs) if (Math.abs(n.x - gx) < 260) { n.bubble = { text: pickOne(EEK_LINES), t: 2.5 }; n.talkCool = 6; }
@@ -426,149 +436,7 @@ const Game = {
     }
   },
 
-  /* ---------- weapons ---------- */
-  updateWeapons(dt) {
-    const C = CONFIG, P = this.player, f = P.facing;
-    if (this.fireCool > 0) this.fireCool -= dt;
-    if (this.weapon && this.input.fire && this.fireCool <= 0 && this.stun <= 0) {
-      if (this.weapon === 'minigun') {
-        this.fireCool = C.MINIGUN_FIRE_S;
-        this.bullets.push({ x: P.x + f * 38, y: PATH_Y - 22 + rand(-2.5, 2.5), vx: f * 760, life: 0.75 });
-        Sfx.shoot();
-        if (Math.random() < 0.5) this.particle(P.x + f * 14, PATH_Y - 20, -f * rand(20, 60), rand(-90, -50), 0.6, '#d4a017', 1.4, 'dirt');
-      } else {
-        this.fireCool = C.ROCKET_FIRE_S;
-        this.rockets.push({ x: P.x + f * 34, y: PATH_Y - 42, vx: f * 120, dir: f, life: 2.2 });
-        Render.shake = Math.max(Render.shake, 0.15);
-        Sfx.rocket();
-      }
-      if (Math.random() < 0.08) this.panicNear(P.x, 400);
-    }
-    for (const b of this.bullets) {
-      b.x += b.vx * dt; b.life -= dt;
-      for (const c of this.police) {
-        if (c.state === 'down' || Math.abs(c.x - b.x) > 14) continue;
-        this.hurt(c, 1, Math.sign(b.vx)); b.life = 0;
-        this.particle(b.x, b.y, -Math.sign(b.vx) * rand(30, 80), rand(-60, 0), 0.25, '#fff3a8', 2, 'sparkle');
-        break;
-      }
-    }
-    this.bullets = this.bullets.filter(b => b.life > 0);
-    for (const r of this.rockets) {
-      r.vx += r.dir * 900 * dt; r.vx = Math.max(-560, Math.min(560, r.vx));
-      r.x += r.vx * dt; r.life -= dt;
-      if (Math.random() < 0.7) this.particle(r.x - r.dir * 12, r.y + rand(-2, 2), -r.dir * 20, rand(-15, 5), 0.6, '#d1d5db', 3, 'smoke');
-      const hit = this.police.some(c => c.state !== 'down' && Math.abs(c.x - r.x) < 16);
-      if (hit || r.life <= 0) { this.explode(r.x, r.y + 12); r.life = 0; }
-    }
-    this.rockets = this.rockets.filter(r => r.life > 0);
-  },
-
-  explode(x, y) {
-    const C = CONFIG;
-    for (let i = 0; i < 34; i++) {
-      const a = rand(0, Math.PI * 2), sp = rand(40, 220);
-      this.particle(x, y, Math.cos(a) * sp, Math.sin(a) * sp - 40, rand(0.4, 0.9), ['#ffd60a', '#ff9f1c', '#ff595e', '#ffffff'][i % 4], rand(3, 6), 'fire');
-    }
-    for (let i = 0; i < 10; i++) this.particle(x + rand(-20, 20), y - rand(0, 20), rand(-30, 30), rand(-50, -20), rand(1, 1.8), '#cbd5e1', rand(6, 10), 'smoke');
-    this.text(x, y - 40, 'KABOOM!', '#ff6d00', true);
-    Render.shake = 0.5;
-    Sfx.boom();
-    for (const c of this.police) if (c.state !== 'down' && Math.abs(c.x - x) < C.ROCKET_BLAST) this.hurt(c, 10, Math.sign(c.x - x) || 1);
-    this.panicNear(x, 500);
-  },
-
-  panicNear(x, range) {
-    for (const n of this.npcs) if (Math.abs(n.x - x) < range && n.talkCool <= 2) { n.bubble = { text: pickOne(PANIC_LINES), t: 2 }; n.talkCool = 5; }
-  },
-
-  hurt(c, dmg, dir) {
-    c.hp -= dmg; c.flash = 0.12; c.x += dir * (dmg > 1 ? 30 : 3);
-    Sfx.hit();
-    if (c.hp <= 0) {
-      c.state = 'down'; c.timer = CONFIG.BODY_TIME_S; c.bubble = null; c.fall = 0;
-      this.text(c.x, PATH_Y - 50, pickOne(['Oof!', 'Ouchie!', 'Bonk!', 'Not my hat!']), '#475569');
-      Sfx.bonk();
-    }
-  },
-
-  /* ---------- police & SWAT ---------- */
-  spawnCop() {
-    const C = CONFIG, P = this.player;
-    const left = this.police.filter(c => c.side < 0).length <= this.police.filter(c => c.side > 0).length;
-    const side = left ? -1 : 1;
-    let x = side < 0 ? Render.camX - 50 : Render.camX + Render.viewW + 50;
-    const swat = this.wanted > C.SWAT_AFTER_S && Math.random() < Math.min(0.75, 0.3 + (this.wanted - C.SWAT_AFTER_S) / 40);
-    this.police.push({
-      x, side, swat, state: 'chase', hp: swat ? C.SWAT_HP : C.POLICE_HP,
-      speed: (swat ? C.SWAT_SPEED : C.POLICE_SPEED) * rand(0.9, 1.1), facing: -side, phase: rand(0, 6),
-      timer: 0, flash: 0, bubble: null, talkCool: rand(0.5, 3), moving: true,
-    });
-    if (!this.sirenDone) { this.sirenDone = true; Sfx.siren(); UI.toast('🚨 The police are coming!'); }
-  },
-
-  updatePolice(dt) {
-    const C = CONFIG, P = this.player;
-    if (this.weapon) {
-      this.wanted += dt;
-      this.spawnTimer -= dt;
-      const chasing = this.police.filter(c => c.state === 'chase').length;
-      if (this.spawnTimer <= 0 && chasing < C.POLICE_MAX) {
-        this.spawnCop();
-        this.spawnTimer = Math.max(1.1, C.POLICE_EVERY_S - this.wanted * 0.05);
-      }
-    } else { this.spawnTimer = 1.2; this.sirenDone = false; }
-
-    let touching = 0;
-    for (const c of this.police) {
-      if (c.flash > 0) c.flash -= dt;
-      if (c.bubble) { c.bubble.t -= dt; if (c.bubble.t <= 0) c.bubble = null; }
-      c.talkCool -= dt;
-      if (c.state === 'chase') {
-        const d = P.x - c.x;
-        c.facing = Math.sign(d) || 1;
-        if (Math.abs(d) > 20) { c.x += c.facing * c.speed * dt; c.phase += dt * 12; c.moving = true; }
-        else { c.moving = false; touching += c.swat ? 1.4 : 1; }
-        if (c.talkCool <= 0 && Math.abs(d) < 350) { c.bubble = { text: pickOne(COP_LINES), t: 1.8 }; c.talkCool = rand(4, 8); }
-      } else if (c.state === 'stop') {
-        c.moving = false; c.timer -= dt;
-        if (c.timer <= 0) {
-          c.state = 'leave'; c.facing = c.x < P.x ? -1 : 1;
-          if (Math.random() < 0.5) c.bubble = { text: pickOne(COP_LEAVE_LINES), t: 2.2 };
-        }
-      } else if (c.state === 'leave') {
-        c.x += c.facing * 38 * dt; c.phase += dt * 5; c.moving = true;
-        if (Math.abs(c.x - (Render.camX + Render.viewW / 2)) > Render.viewW) c.gone = true;
-      } else if (c.state === 'down') {
-        c.fall = Math.min(1, c.fall + dt * 5);
-        c.timer -= dt;
-        if (c.timer <= 0) {
-          c.gone = true;
-          this.bigPoops.push({ x: c.x });
-          for (let i = 0; i < 16; i++) this.particle(c.x + rand(-15, 15), PATH_Y - rand(5, 30), rand(-40, 40), rand(-60, -10), 0.8, '#e5d3c0', 6, 'smoke');
-          Sfx.poof();
-        }
-      }
-    }
-    this.police = this.police.filter(c => !c.gone);
-
-    if (touching > 0 && this.stun <= 0) {
-      this.subdue += touching * C.SUBDUE_SPEED * dt;
-      if (this.subdue >= 1) this.subdued();
-    } else this.subdue = Math.max(0, this.subdue - dt * 0.25);
-  },
-
-  subdued() {
-    const lost = this.weapon;
-    this.subdue = 0; this.stun = 2;
-    if (lost) {
-      this.weapons = this.weapons.filter(w => w !== lost);
-      UI.toast(`🚓 Subdued! The police took your ${WEAPONS[lost].name}.`);
-    }
-    this.setWeapon(null);
-    for (let i = 0; i < 10; i++) this.particle(this.player.x + rand(-15, 15), PATH_Y - 70, rand(-30, 30), rand(-30, 0), 1.5, '#ffd60a', 3, 'sparkle');
-    Sfx.bonk();
-  },
+  /* weapons, police, helicopters, jets, Jerska, jumping: see action.js */
 
   /* ---------- saving your garden in the browser ---------- */
   save() {
@@ -576,7 +444,7 @@ const Game = {
       const data = {
         v: 1, x: this.player.x, facing: this.player.facing, water: this.water, poop: this.poop,
         coopStore: this.coopStore, eaten: this.eaten, tool: this.tool, selected: this.selected,
-        weapons: this.weapons, hats: this.hats, hat: this.hat, bigPoop: this.bigPoop, bigPoops: this.bigPoops.map(b => Math.round(b.x)),
+        weapons: this.weapons, hats: this.hats, hat: this.hat, bigPoop: this.bigPoop, bigPoops: this.bigPoops.map(b => b.kind ? [Math.round(b.x), b.kind] : Math.round(b.x)), jetpack: this.jetpack,
         toldPoop: !!this.toldPoop,
         plants: this.plants.map(p => [p.sp, Math.round(p.x * 10) / 10, Math.round(p.z * 10) / 10, Math.round(p.g * 1000) / 1000,
           Math.max(0, Math.round(p.wet)), Math.max(0, Math.round(p.fert)), Math.round(p.sway * 100) / 100, Math.max(0, Math.round(p.dance))]),
@@ -597,7 +465,8 @@ const Game = {
       this.weapons = (d.weapons || []).filter(w => WEAPONS[w]);
       this.hats = (d.hats || ['straw']).filter(h => HAT_BY_ID[h]); if (!this.hats.includes('straw')) this.hats.unshift('straw');
       this.hat = this.hats.includes(d.hat) ? d.hat : 'straw';
-      this.bigPoop = d.bigPoop || 0; this.bigPoops = (d.bigPoops || []).map(x => ({ x }));
+      this.bigPoop = d.bigPoop || 0; this.bigPoops = (d.bigPoops || []).map(x => Array.isArray(x) ? { x: x[0], kind: x[1] } : { x });
+      this.jetpack = !!d.jetpack;
       this.toldPoop = !!d.toldPoop;
       if (this.tool === 'bigpoop' && !this.bigPoop) this.tool = 'seed';
       return true;

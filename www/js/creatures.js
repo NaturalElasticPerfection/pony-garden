@@ -47,6 +47,7 @@ function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1, opts = {}) {
   ell(ctx, -6, 19, 4, 5.5, -0.2, L.mane);
   ctx.restore();
 
+  if (opts.jetpack) ActionArt.jetpack(ctx, opts.thrust, t);
   const leg = (lx, off, far) => {
     const sw = moving ? Math.sin(phase + off) * 5 : 0;
     const lift = moving ? Math.max(0, Math.cos(phase + off)) * 2.5 : 0;
@@ -102,11 +103,24 @@ function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1, opts = {}) {
   ctx.beginPath(); ctx.moveTo(20, -52 + bob); ctx.lineTo(18.5, -54 + bob); ctx.strokeStyle = '#3b2448'; ctx.lineWidth = 1; ctx.stroke();
   ell(ctx, 26, -42.5 + bob, 3.2, 2, 0, 'rgba(255,130,170,0.35)', false);
   ell(ctx, 33, -43 + bob, 0.9, 1.2, 0, '#7a4a6a', false);
-  ctx.beginPath(); ctx.arc(30, -40 + bob, 2.6, 0.3, 1.7); ctx.strokeStyle = '#7a4a6a'; ctx.lineWidth = 1; ctx.stroke();
+  if (opts.angry) {
+    ctx.strokeStyle = '#3b2448'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(19.5, -55 + bob); ctx.lineTo(27, -51 + bob); ctx.stroke();
+    ctx.beginPath(); ctx.arc(30, -37 + bob, 2.6, 3.6, 5.2); ctx.lineWidth = 1.2; ctx.stroke();
+    ell(ctx, 25, -42.5 + bob, 3.6, 2.2, 0, 'rgba(255,60,60,0.45)', false);
+  } else {
+    ctx.beginPath(); ctx.arc(30, -40 + bob, 2.6, 0.3, 1.7); ctx.strokeStyle = '#7a4a6a'; ctx.lineWidth = 1; ctx.stroke();
+  }
 
   const hat = opts.hat || L.hat;
   if (hat) drawHat(ctx, hat, bob, t);
   if (opts.weapon) drawWeapon(ctx, opts.weapon, bob, t, opts.firing, opts.loaded);
+  if (opts.beer) {
+    ctx.save(); ctx.translate(34, -38 + bob); ctx.rotate(0.9);
+    ctx.fillStyle = '#92400e'; ctx.beginPath(); ctx.roundRect(-3, -2, 6, 13, 2); ctx.fill();
+    ctx.fillRect(-1.3, -6, 2.6, 5); ctx.fillStyle = '#fde68a'; ctx.fillRect(-3, 3, 6, 4);
+    ctx.restore();
+  }
   ctx.restore();
 }
 
@@ -128,6 +142,14 @@ function drawWeapon(ctx, w, bob, t, firing, loaded) {
       ctx.fillStyle = '#ffd60a'; ctx.beginPath();
       ctx.moveTo(28, 0); ctx.lineTo(36, -5); ctx.lineTo(34, 0); ctx.lineTo(38, 4); ctx.closePath(); ctx.fill();
     }
+  } else if (w === 'crossbow') {
+    ctx.translate(14, -28 + bob);
+    ctx.fillStyle = '#8b5a2b'; ctx.beginPath(); ctx.roundRect(-8, -2, 26, 4, 2); ctx.fill(); ctx.strokeStyle = LINE_COL; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#5c3a1e'; ctx.fillRect(-6, 2, 4, 7);
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(10, 0, 12, -1.1, 1.1); ctx.stroke();
+    ctx.strokeStyle = '#e5e7eb'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(15, -11); ctx.lineTo(loaded ? 2 : 8, 0); ctx.lineTo(15, 11); ctx.stroke();
+    if (loaded) { ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(24, 0); ctx.stroke();
+      ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(24, -2.5); ctx.lineTo(29, 0); ctx.lineTo(24, 2.5); ctx.fill(); }
   } else if (w === 'rocket') {
     ctx.translate(0, -40 + bob); ctx.rotate(-0.06);
     ctx.fillStyle = '#365314'; ctx.fillRect(4, 3, 3, 7);

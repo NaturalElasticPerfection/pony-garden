@@ -1,6 +1,6 @@
 /* Offline support: after the first visit the game also works without internet.
    When you publish a new version, change the number below so phones fetch the new files. */
-const CACHE = 'ponygarden-v2';
+const CACHE = 'ponygarden-v3';
 
 self.addEventListener('install', e => { self.skipWaiting(); });
 self.addEventListener('activate', e => {

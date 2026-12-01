@@ -55,6 +55,19 @@ const Sfx = {
   poof()    { this.noise(0.3, 0.2, 400); this.tone(180, 90, 0.35, 'triangle', 0.15, 0.05); },
   siren()   { for (let i = 0; i < 3; i++) { this.tone(700, 950, 0.25, 'square', 0.035, i * 0.5); this.tone(950, 700, 0.25, 'square', 0.035, i * 0.5 + 0.25); } },
   buy()     { [660, 880, 1100, 1320].forEach((f, i) => this.tone(f, f, 0.09, 'sine', 0.09, i * 0.06)); },
+  jump()    { this.tone(300, 700, 0.15, 'sine', 0.1); },
+  twang()   { this.tone(900, 300, 0.12, 'triangle', 0.12); this.noise(0.05, 0.1, 2000); },
+  jet()     { this.noise(1.2, 0.18, 900); this.tone(600, 200, 1.0, 'sawtooth', 0.03); },
+  glug()    { for (let i = 0; i < 3; i++) this.tone(220, 140, 0.12, 'sine', 0.15, i * 0.18); },
+  hic()     { this.tone(500, 900, 0.08, 'square', 0.06); },
+  slap(m, v) {
+    if (!this.on || !this.ctx) return;
+    const c = this.ctx, t = c.currentTime, o = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 440 * Math.pow(2, (m - 69) / 12);
+    f.type = 'lowpass'; f.frequency.setValueAtTime(2400, t); f.frequency.exponentialRampToValueAtTime(300, t + 0.15);
+    g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.25);
+    o.connect(f).connect(g).connect(c.destination); o.start(t); o.stop(t + 0.3);
+  },
   party()   { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => this.tone(f, f, 0.1, 'square', 0.05, i * 0.08)); },
 };
 

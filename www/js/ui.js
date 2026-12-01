@@ -17,6 +17,10 @@ const UI = {
       el.addEventListener('contextmenu', e => e.preventDefault());
     };
     hold($('btn-left'), 'left'); hold($('btn-right'), 'right');
+    const jb = $('btn-jump');
+    jb.addEventListener('pointerdown', e => { e.preventDefault(); jb.classList.add('down'); Game.jump(); Game.input.up = true; });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => jb.addEventListener(n, () => { Game.input.up = false; jb.classList.remove('down'); }));
+    jb.addEventListener('contextmenu', e => e.preventDefault());
 
     // the big action button: tap, or hold to repeat (handy for planting lots)
     const act = $('btn-action');
@@ -68,6 +72,7 @@ const UI = {
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a') Game.input.left = true;
       if (k === 'arrowright' || k === 'd') Game.input.right = true;
+      if ((k === 'arrowup' || k === 'w') && !e.repeat) { Game.jump(); Game.input.up = true; }
       if (k === ' ' || k === 'enter') {
         e.preventDefault();
         if (Game.weapon) Game.input.fire = true;
@@ -83,7 +88,8 @@ const UI = {
     window.addEventListener('keyup', e => {
       const k = e.key.toLowerCase();
       if (k === 'arrowleft' || k === 'a') Game.input.left = false;
-      if (k === 'arrowright' || k === 'd') Game.input.right = false;
+ if (k === 'arrowright' || k === 'd') Game.input.right = false;
+      if (k === 'arrowup' || k === 'w') Game.input.up = false;
       if (k === ' ' || k === 'enter') Game.input.fire = false;
     });
   },
@@ -128,10 +134,12 @@ const UI = {
     const list = $('shop-list'); list.innerHTML = '';
     $('shop-poop').textContent = `You have 💩 ${Game.poop}`;
     const items = this.shopKind === 'hats'
-      ? HATS.filter(h => h.shop !== false).map(h => ({ id: h.id, name: h.name, price: h.price, owned: Game.hats.includes(h.id), on: Game.hat === h.id,
+      ? HATS.filter(h => h.shop !== false || Game.hats.includes(h.id)).map(h => ({ id: h.id, name: h.name, price: h.price, owned: Game.hats.includes(h.id), on: Game.hat === h.id,
           look: { hat: h.id }, act: () => Game.buyHat(h.id) }))
       : Object.values(WEAPONS).map(w => ({ id: w.id, name: w.name, price: CONFIG[w.priceKey], owned: Game.weapons.includes(w.id), on: Game.weapon === w.id,
-          blurb: w.blurb, look: { weapon: w.id, loaded: true }, act: () => Game.buyWeapon(w.id) }));
+          blurb: w.blurb, look: { weapon: w.id, loaded: true }, act: () => Game.buyWeapon(w.id) }))
+        .concat([{ id: 'jetpack', name: 'Jetpack', price: CONFIG.PRICE_JETPACK, owned: Game.jetpack, on: false,
+          blurb: 'Hold ⤒ to fly. Fly too high and the air force comes.', look: { jetpack: true, thrust: true }, act: () => Game.buyJetpack() }]);
     for (const it of items) {
       const card = document.createElement('div'); card.className = 'shop-card' + (it.on ? ' on' : '');
       const cv = document.createElement('canvas'); cv.width = 180; cv.height = 150; card.appendChild(cv);
@@ -180,6 +188,6 @@ const UI = {
     const key = icon + label;
     if (key !== this.lastAction) { this.lastAction = key; set('action-icon', icon); set('action-label', label); }
     const z = G.zone(G.player.x);
-    set('where', { well: '🪣 The well', coop: '🐔 Chicken coop', village: `🏡 ${CONFIG.VILLAGE_NAME}`, garden: '🌷 Your garden', hatshop: '🎩 Hat shop', legalshop: '🕶️ Totally Legal Shop' }[z]);
+    set('where', { well: '🪣 The well', coop: '🐔 Chicken coop', village: `🏡 ${CONFIG.VILLAGE_NAME}`, garden: '🌷 Your garden', hatshop: '🎩 Hat shop', legalshop: '🕶️ Totally Legal Shop', market: '🍺 Kulmakauppa' }[z]);
   },
 };

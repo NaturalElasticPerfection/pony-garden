@@ -6,7 +6,7 @@
    ===================================================================== */
 
 const Render = {
-  canvas: null, ctx: null, shake: 0, dpr: 1, scale: 1, viewW: 800, viewH: VIEW_H, offY: 0, camX: 0,
+  canvas: null, ctx: null, shake: 0, camY: 0, dpr: 1, scale: 1, viewW: 800, viewH: VIEW_H, offY: 0, camX: 0,
 
   init(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
@@ -34,13 +34,22 @@ const Render = {
     this.camX = Math.max(0, Math.min(CONFIG.WORLD_WIDTH - this.viewW, this.camX));
     if (CONFIG.WORLD_WIDTH < this.viewW) this.camX = 0;
     const camX = this.camX;
+    // when you fly up, the camera follows you
+    this.camY += (Math.max(0, game.player.h - 130) - this.camY) * 0.15;
+    const camY = this.camY;
 
     ctx.setTransform(px, 0, 0, px, 0, 0);
-    World.drawBackground(ctx, camX, this.viewW, this.viewH, this.offY, t);
+    const dz = game.dizzy > 0 ? Math.min(1, game.dizzy / 5) : 0;
+    if (dz) { // dizzy: the whole world sways
+      ctx.translate(this.viewW / 2, this.viewH / 2); ctx.rotate(Math.sin(t * 1.3) * 0.045 * dz); ctx.scale(1 + 0.06 * dz, 1 + 0.06 * dz + Math.sin(t * 2.1) * 0.02 * dz);
+      ctx.translate(-this.viewW / 2, -this.viewH / 2);
+    }
+    World.drawBackground(ctx, camX, this.viewW, this.viewH, this.offY + camY * 0.3, t);
+    if (camY > 60) { ctx.fillStyle = `rgba(40,60,150,${Math.min(0.5, (camY - 60) / 2600)})`; ctx.fillRect(0, 0, this.viewW, this.viewH); } // higher = darker sky
 
     let sx = 0, sy = 0;
     if (this.shake > 0) { this.shake -= 1 / 60; sx = (Math.random() - 0.5) * 14 * this.shake; sy = (Math.random() - 0.5) * 14 * this.shake; }
-    ctx.save(); ctx.translate(sx, this.offY + sy);
+    ctx.save(); ctx.translate(sx, this.offY + camY + sy);
     World.drawGround(ctx, camX, this.viewW);
     ctx.save(); ctx.translate(-camX, 0);
     World.drawStructures(ctx, camX, this.viewW, game, t);
@@ -55,29 +64,53 @@ const Render = {
 
     // big poops waiting on the path
     const L = camX - 80, R = camX + this.viewW + 80;
-    for (const b of game.bigPoops) if (b.x > L && b.x < R) World.bigPoop(ctx, b.x, PATH_Y - 2, t);
+    for (const b of game.bigPoops) {
+      if (b.x < L || b.x > R) continue;
+      if (b.kind === 'hat') { ctx.save(); ctx.translate(b.x - 18, PATH_Y - 4 + 58 - Math.abs(Math.sin(t * 3)) * 6); drawHat(ctx, 'jerska', 0, t); ctx.restore(); sparkle(ctx, b.x + 12, PATH_Y - 30, 4, '#fff6a8'); }
+      else World.bigPoop(ctx, b.x, PATH_Y - 2, t);
+    }
 
     // villagers, police, then you in front
     for (const n of game.npcs) if (n.x > L && n.x < R) drawPony(ctx, n.x, PATH_Y - 6, n.look, n.facing, n.phase, n.moving, t + n.x, 0.92);
     for (const c of game.police) {
       if (c.x < L || c.x > R) continue;
-      const look = c.swat ? SWAT_LOOK : POLICE_LOOK;
+      const look = c.kind === 'spec' ? SPEC_LOOK : c.swat ? SWAT_LOOK : POLICE_LOOK;
       ctx.save();
       if (c.flash > 0) ctx.globalAlpha = 0.5;
       if (c.state === 'down') {
         ctx.translate(c.x, PATH_Y - 2); ctx.rotate(-c.facing * 1.5 * c.fall);
         drawPony(ctx, 0, 0, look, c.facing, 0, false, 0, c.swat ? 1 : 0.95, { ko: true });
         if (c.timer < 1) { ctx.globalAlpha = 1 - c.timer; }
-      } else drawPony(ctx, c.x, PATH_Y - 1, look, c.facing, c.phase, c.moving, t + c.x, c.swat ? 1 : 0.95);
+      } else {
+        const cy = PATH_Y - 1 - c.h;
+        if (c.state === 'drop') { // parachute
+          ctx.fillStyle = '#4d7c0f'; ctx.beginPath(); ctx.arc(c.x, cy - 92, 26, Math.PI, 0); ctx.fill();
+          ctx.strokeStyle = '#555'; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(c.x - 26, cy - 92); ctx.lineTo(c.x - 4, cy - 40); ctx.moveTo(c.x + 26, cy - 92); ctx.lineTo(c.x + 4, cy - 40); ctx.stroke();
+        }
+        drawPony(ctx, c.x, cy, look, c.facing, c.phase, c.moving, t + c.x, c.swat ? 1 : 0.95, { angry: !!game.weapon && c.state !== 'leave' });
+        if (c.hoeing) { // digging up a hungry plant
+          const a = Math.sin(t * 14) * 0.6;
+          ctx.save(); ctx.translate(c.x + c.facing * 18, cy - 30); ctx.rotate(c.facing * (0.6 + a));
+          ctx.strokeStyle = '#8b5a2b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, 30); ctx.stroke();
+          ctx.fillStyle = '#9ca3af'; ctx.fillRect(-6, 28, 10, 4); ctx.restore();
+        }
+      }
       ctx.restore();
       if (c.state === 'down') { // little stars
         for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; sparkle(ctx, c.x + Math.cos(a) * 14, PATH_Y - 26 + Math.sin(a) * 4, 3, '#ffd60a'); }
       }
     }
-    const P = game.player;
-    drawPony(ctx, P.x, PATH_Y + 2, PLAYER_LOOK, P.facing, P.phase, P.moving, t, 1,
-      { hat: game.hat, weapon: game.weapon, firing: game.input.fire && !!game.weapon, loaded: game.fireCool <= 0 });
-    if (game.stun > 0) for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.6; sparkle(ctx, P.x + Math.cos(a) * 16, PATH_Y - 70 + Math.sin(a) * 4, 3.5, '#ffd60a'); }
+    if (game.jerska) ActionArt.jerska(ctx, game.jerska, t);
+    const P = game.player, py = PATH_Y + 2 - P.h;
+    ctx.save();
+    if (dz) { ctx.translate(P.x, py); ctx.rotate(Math.sin(t * 2.3) * 0.15 * dz); ctx.translate(-P.x, -py); }
+    drawPony(ctx, P.x, py, PLAYER_LOOK, P.facing, P.phase, P.moving && P.h <= 0, t, 1,
+      { hat: game.hat, weapon: game.weapon, firing: game.input.fire && !!game.weapon, loaded: game.fireCool <= 0,
+        jetpack: game.jetpack, thrust: P.thrust, beer: game.beer });
+    ctx.restore();
+    if (game.stun > 0) for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.6; sparkle(ctx, P.x + Math.cos(a) * 16, py - 72 + Math.sin(a) * 4, 3.5, '#ffd60a'); }
+    for (const h of game.helis) ActionArt.heli(ctx, h, t);
+    for (const j of game.jets) ActionArt.jet(ctx, j, t);
     if (game.subdue > 0.02) {
       ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.roundRect(P.x - 24, PATH_Y - 84, 48, 8, 4); ctx.fill();
       ctx.fillStyle = '#3b5bdb'; ctx.beginPath(); ctx.roundRect(P.x - 23, PATH_Y - 83, 46 * Math.min(1, game.subdue), 6, 3); ctx.fill();
@@ -86,7 +119,15 @@ const Render = {
 
     // bullets and rockets
     ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
-    for (const b of game.bullets) { ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - Math.sign(b.vx) * 10, b.y); ctx.stroke(); }
+    for (const b of game.bullets) {
+      if (b.bolt) {
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
+        ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-16, 0); ctx.lineTo(0, 0); ctx.stroke();
+        ctx.fillStyle = '#9ca3af'; ctx.beginPath(); ctx.moveTo(0, -2.5); ctx.lineTo(5, 0); ctx.lineTo(0, 2.5); ctx.fill();
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(-17, -2, 4, 4); ctx.restore();
+        ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2;
+      } else { ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - Math.sign(b.vx) * 10, b.y); ctx.stroke(); }
+    }
     for (const r of game.rockets) {
       ctx.save(); ctx.translate(r.x, r.y); ctx.scale(r.dir, 1);
       ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(-18 - Math.random() * 8, 0); ctx.lineTo(-10, 3); ctx.fill();
@@ -103,6 +144,7 @@ const Render = {
     this.drawBubbles(ctx, game);
     ctx.restore();
     ctx.restore();
+    if (dz) { ctx.setTransform(px, 0, 0, px, 0, 0); ctx.fillStyle = `rgba(255,120,200,${0.07 * dz + Math.sin(t * 2) * 0.03 * dz})`; ctx.fillRect(0, 0, this.viewW, this.viewH); }
 
     if (CONFIG.DEBUG) {
       ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
@@ -198,7 +240,8 @@ const Render = {
         ctx.beginPath(); ctx.ellipse(0, 0, 5, 1.8, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = '#b8c2cc'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.stroke();
         ctx.restore();
-      } else if (q.type === 'smoke') { ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (1.6 - q.life / q.max), 0, 7); ctx.fill(); }
+      } else if (q.type === 'note') { ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('♪', q.x, q.y); }
+      else if (q.type === 'smoke') { ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (1.6 - q.life / q.max), 0, 7); ctx.fill(); }
       else if (q.type === 'fire') { ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (q.life / q.max + 0.3), 0, 7); ctx.fill(); }
       else if (q.type === 'drop') { ctx.beginPath(); ctx.ellipse(q.x, q.y, q.size * 0.7, q.size * 1.3, 0, 0, 7); ctx.fill(); }
       else { ctx.beginPath(); ctx.arc(q.x, q.y, q.size, 0, 7); ctx.fill(); }

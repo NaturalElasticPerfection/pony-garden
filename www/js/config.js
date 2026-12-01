@@ -74,6 +74,8 @@ const CONFIG = {
 
   PRICE_MINIGUN: 8,
   PRICE_ROCKET: 12,
+  PRICE_CROSSBOW: 10,
+  PRICE_JETPACK: 60,
   // Hat prices are in hats.js
 
   /* ---------------- WEAPONS & POLICE ---------------- */
@@ -81,15 +83,42 @@ const CONFIG = {
   MINIGUN_FIRE_S: 0.07,   // seconds between minigun bullets
   ROCKET_FIRE_S: 0.9,     // seconds between rockets
   ROCKET_BLAST: 75,       // explosion size, px
+  CROSSBOW_FIRE_S: 0.5,   // seconds between crossbow bolts
+  CROSSBOW_DAMAGE: 5,     // one bolt = this many minigun bullets
   POLICE_HP: 4,           // minigun bullets a police pony takes
   SWAT_HP: 10,            // minigun bullets a SWAT pony takes (a rocket does 10)
   POLICE_SPEED: 105,      // px per second (your pony walks 170, so you can run away)
   SWAT_SPEED: 88,
-  POLICE_EVERY_S: 3.2,    // a new police pony arrives this often while you are armed (gets faster)
-  POLICE_MAX: 10,         // at most this many chasing at once
+  POLICE_EVERY_S: 3.2,    // a new police pony arrives this often when you first take out a weapon...
+  POLICE_SPEEDUP_S: 15,   // ...and every this many seconds armed, they arrive twice as often (no end!)
+  POLICE_MAX: 70,         // hard limit so phones don't melt (that's a full screen of ponies)
+  SPEC_HP: 6,             // special force ponies (dropped by helicopters)
+  SPEC_SPEED: 125,
+  HELI_AFTER_S: 15,       // helicopters start coming after this many seconds of being armed
+  HELI_EVERY_S: 14,       // a new helicopter this often (gets faster too)
+  HELI_MAX: 3,            // at most this many helicopters at once
+  HELI_HP: 15,            // minigun bullets a helicopter takes
+  HELI_SNAP_CHANCE: 0.5,  // chance a grown hungry plant grabs a helicopter flying over it
+  HOE_COP_CHANCE: 0.35,   // chance a new police pony goes to dig up your hungry plants first
+  HOE_TIME_S: 1.6,        // how long it takes them to dig one up
   SWAT_AFTER_S: 12,       // SWAT ponies start coming after this many seconds of being armed
   SUBDUE_SPEED: 0.35,     // how fast one police pony touching you fills the "subdued" bar (1 = full)
   BODY_TIME_S: 3.5,       // a knocked-out pony lies there this long before turning into a big poop
+
+  /* ---------------- JUMPING, JETPACK & FIGHTER JETS ---------------- */
+
+  JUMP_SPEED: 470,        // how hard the pony jumps
+  GRAVITY: 1400,
+  JETPACK_THRUST: 2100,   // upward push while holding jump with a jetpack (more than GRAVITY = you rise)
+  FLY_MAX: 1800,          // highest you can fly, px above the ground
+  JET_ALT: 380,           // fly higher than this and the fighter jets come
+  JET_EVERY_S: 3.5,       // a new fighter jet this often while you are up there
+  JET_SPEED: 380,
+  JET_STUN_S: 2.5,        // a jet that catches you switches your jetpack off this long
+
+  /* ---------------- CORNER SHOP ---------------- */
+
+  DIZZY_S: 30,            // how long you feel dizzy after the drink
 
   /* ---------------- VILLAGE ---------------- */
 
