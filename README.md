@@ -43,12 +43,22 @@ Keys on a computer: **← →** (or A / D) walk, **Space** use the tool, **1-4**
 | ◀ ▶ | walk left and right |
 | 🌱 Seeds | plant the chosen seed on the glowing spot in front of the pony. Tap the tool again (or 📖) to open the seed book |
 | 💧 Water | waters plants on the spot; wet plants grow about 3× faster. Refill at the **well** (far left) |
-| 💩 Poop | collect it from the **chicken coop**; it makes plants grow 2.5× faster for a while |
+| 💩 Poop | collect it from the **chicken coop**. **Plants only grow while they have poop.** With poop and water they keep growing with no size limit |
+| 🌟 Big poop | appears when you have some: makes the plants on the spot grow a lot and **dance** |
+| ✋ / 🔫 / 🚀 | wield or put away a weapon bought in the Totally Legal Shop; the round button becomes **FIRE** |
 | ⛏ Hoe | digs up the front plant on the spot (it blinks before you dig) |
 | Big round button | does the action; hold it down to plant a whole row |
 | 🐦 counter | how many seagulls your hungry plants have eaten |
 
 Plants can be planted on top of each other; the newest one is always in front.
+
+**Village shops (version 2.0):**
+- **Hats & More Hats** swaps poop for 15 hats that look a lot like famous movie and anime hats.
+- **Totally Legal Shop** swaps poop for a minigun or a rocket launcher. Wielding one brings police
+  ponies from both sides (and SWAT ponies after a while) plus action music. Put the weapon away and
+  they stop and slowly leave. If they hold on to you long enough, they take the weapon.
+  Knocked-out ponies lie down with stars over their heads and then turn into big poops.
+  Prices, police speed and so on are in `config.js`.
 
 ## 4. Switching on GitHub Pages (one time only)
 
@@ -72,11 +82,12 @@ Plants can be planted on top of each other; the newest one is always in front.
 | `www/js/game.js` | the rules: planting, growing, hoe, gulls, villagers, saving |
 | `www/js/render.js` | draws everything on screen |
 | `www/js/ui.js` | buttons and the seed book |
-| `www/js/audio.js` | sound effects (tiny beeps made by the browser, no files yet) |
+| `www/js/audio.js` | sound effects and the action music, all made by the browser (no sound files) |
+| `www/js/hats.js` | all hats, their names and prices |
 | `www/css/style.css` | look of menus and buttons |
 
 After a change, reload the page. When you publish a new version, also bump the number in
-`www/sw.js` (`ponygarden-v1` → `ponygarden-v2`) so phones fetch the new files.
+`www/sw.js` (`ponygarden-v2` → `ponygarden-v3`) so phones fetch the new files.
 
 ## 6. Next: graphics
 

@@ -735,10 +735,12 @@ function eyes(ctx, x, y, r, lx, ly, spread = 0) {
    is drawn once into a small hidden picture and then reused. */
 const SpriteCache = {
   k: 0, map: new Map(),
-  get(s, k) {
+  // big = true gives a sharper picture for plants grown past their normal size
+  get(s, k, big = false) {
     if (k !== this.k) { this.map.clear(); this.k = k; }
-    let sp = this.map.get(s.id);
-    if (!sp) { sp = makeSprite(s, k); this.map.set(s.id, sp); }
+    const key = big ? s.id + 1000 : s.id;
+    let sp = this.map.get(key);
+    if (!sp) { sp = makeSprite(s, big ? Math.min(k * 2, 4) : k); this.map.set(key, sp); }
     return sp;
   },
 };

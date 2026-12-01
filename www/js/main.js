@@ -3,7 +3,7 @@
    ===================================================================== */
 
 const Main = {
-  screen: 'title', seedsOpen: false, last: 0, fps: 60,
+  screen: 'title', seedsOpen: false, shopOpen: false, last: 0, fps: 60,
 
   init() {
     Render.init($('game'));
@@ -17,7 +17,7 @@ const Main = {
     $('btn-menu').onclick = () => { Sfx.click(); this.pause(); };
     $('btn-resume').onclick = () => { Sfx.click(); this.play(); };
     $('btn-pause-help').onclick = () => { Sfx.click(); this.helpFrom = 'pause'; this.show('help'); };
-    $('btn-sound').onclick = () => { Sfx.on = !Sfx.on; Sfx.click(); this.syncSound(); try { localStorage.setItem('ponygarden_sound', Sfx.on ? '1' : '0'); } catch (e) {} };
+    $('btn-sound').onclick = () => { Sfx.on = !Sfx.on; if (!Sfx.on) Music.stop(); Sfx.click(); this.syncSound(); try { localStorage.setItem('ponygarden_sound', Sfx.on ? '1' : '0'); } catch (e) {} };
     $('btn-new').onclick = () => { Sfx.click(); this.show('confirm'); };
     $('btn-confirm-no').onclick = () => { Sfx.click(); this.show('pause'); };
     $('btn-confirm-yes').onclick = () => { Sfx.click(); Game.wipeSave(); Game.newGame(); Game.save(); Render.camX = 0; UI.refresh(); this.play(); };
@@ -39,14 +39,14 @@ const Main = {
     if (name !== 'help') this.helpFrom = name === 'pause' ? 'pause' : 'title';
   },
   play() { this.show('play'); UI.refresh(); },
-  pause() { Game.input.left = Game.input.right = false; Game.save(); UI.closeSeeds(); this.show('pause'); },
+  pause() { Game.input.left = Game.input.right = Game.input.fire = false; Game.save(); UI.closeSeeds(); UI.closeShop(); Music.stop(); this.show('pause'); },
 
   loop(ts) {
     const dt = Math.min(0.05, (ts - this.last) / 1000 || 0);
     this.last = ts;
     if (dt > 0) this.fps += (1 / dt - this.fps) * 0.05;
     // the world keeps living behind the title screen; it only stops when paused or the seed menu is open
-    if (this.screen === 'title' || (this.screen === 'play' && !this.seedsOpen)) Game.update(dt);
+    if (this.screen === 'title' || (this.screen === 'play' && !this.seedsOpen && !this.shopOpen)) Game.update(dt);
     Render.draw(Game);
     if (this.screen === 'play') UI.refresh();
     requestAnimationFrame(t => this.loop(t));

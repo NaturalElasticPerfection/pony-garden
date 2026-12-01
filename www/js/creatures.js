@@ -6,7 +6,11 @@
    ===================================================================== */
 
 // Your pony's look.
-const PLAYER_LOOK = { body: '#ffe3f1', mane: '#a685ff', mane2: '#7ad3ff', eye: '#5b3a8c', hat: true };
+const PLAYER_LOOK = { body: '#ffe3f1', mane: '#a685ff', mane2: '#7ad3ff', eye: '#5b3a8c', hat: 'straw' };
+
+// Police and SWAT ponies.
+const POLICE_LOOK = { body: '#dbe7ff', mane: '#1e3a8a', mane2: '#3b5bdb', eye: '#1e3a8a', hat: 'police', vest: '#1e3a8a', vestText: 'POLICE' };
+const SWAT_LOOK   = { body: '#b8bfcc', mane: '#2b2f3a', mane2: '#4b5563', eye: '#111827', hat: 'swat', vest: '#111827', vestText: 'SWAT' };
 
 // The villagers. Change names and colours freely.
 const VILLAGERS = [
@@ -29,7 +33,7 @@ function ell(ctx, x, y, rx, ry, rot, fill, line = true) {
 
 /* A side-view pony. (x, y) = between the hooves on the ground.
    facing 1 = right, -1 = left. phase = walking animation. */
-function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1) {
+function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1, opts = {}) {
   ctx.save(); ctx.translate(x, y); ctx.scale(facing * size, size);
   const bob = moving ? -Math.abs(Math.sin(phase)) * 2.2 : Math.sin(t * 2) * 0.6;
   const swingT = Math.sin(t * 2.5) * 0.15;
@@ -58,6 +62,12 @@ function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1) {
   ell(ctx, 0, -22 + bob, 19, 11.5, 0, L.body);
   leg(-13, 0, false); leg(9, Math.PI, false);
   ell(ctx, -5, -27 + bob, 8, 3, -0.1, 'rgba(255,255,255,0.45)', false);
+  if (L.vest) {
+    ctx.save(); ctx.beginPath(); ctx.ellipse(0, -22 + bob, 19, 11.5, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = L.vest; ctx.fillRect(-9, -36 + bob, 20, 30);
+    ctx.fillStyle = '#ffd60a'; ctx.font = 'bold 4.5px sans-serif'; ctx.textAlign = 'center'; ctx.fillText(L.vestText, 1, -20 + bob);
+    ctx.restore();
+  }
 
   // neck
   ctx.beginPath();
@@ -81,22 +91,52 @@ function drawPony(ctx, x, y, L, facing, phase, moving, t, size = 1) {
   ell(ctx, 23, -57 + bob, 5.5, 4, -0.5, L.mane); // forelock
 
   // face
-  ell(ctx, 23, -48 + bob, 3.4, 4.4, 0, '#ffffff', false);
-  ell(ctx, 23.8, -47.5 + bob, 2.6, 3.6, 0, L.eye, false);
-  ell(ctx, 23, -49 + bob, 1.1, 1.3, 0, '#ffffff', false);
+  if (opts.ko) {
+    ctx.strokeStyle = '#3b2448'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(21, -50 + bob); ctx.lineTo(26, -45 + bob); ctx.moveTo(26, -50 + bob); ctx.lineTo(21, -45 + bob); ctx.stroke();
+  } else {
+    ell(ctx, 23, -48 + bob, 3.4, 4.4, 0, '#ffffff', false);
+    ell(ctx, 23.8, -47.5 + bob, 2.6, 3.6, 0, L.eye, false);
+    ell(ctx, 23, -49 + bob, 1.1, 1.3, 0, '#ffffff', false);
+  }
   ctx.beginPath(); ctx.moveTo(20, -52 + bob); ctx.lineTo(18.5, -54 + bob); ctx.strokeStyle = '#3b2448'; ctx.lineWidth = 1; ctx.stroke();
   ell(ctx, 26, -42.5 + bob, 3.2, 2, 0, 'rgba(255,130,170,0.35)', false);
   ell(ctx, 33, -43 + bob, 0.9, 1.2, 0, '#7a4a6a', false);
   ctx.beginPath(); ctx.arc(30, -40 + bob, 2.6, 0.3, 1.7); ctx.strokeStyle = '#7a4a6a'; ctx.lineWidth = 1; ctx.stroke();
 
-  if (L.hat) { // straw gardening hat with a flower
-    ctx.save(); ctx.translate(18, -58 + bob); ctx.rotate(-0.15);
-    ell(ctx, 0, 0, 14, 3.2, 0, '#ffe08a');
-    ctx.beginPath(); ctx.ellipse(0, -1, 8, 7, 0, Math.PI, 0); ctx.closePath();
-    ctx.fillStyle = '#ffe9a8'; ctx.fill(); ctx.strokeStyle = LINE_COL; ctx.stroke();
-    ctx.fillStyle = '#ff8fab'; ctx.fillRect(-8, -3.5, 16, 2.6);
-    ell(ctx, 6, -4, 2.8, 2.8, 0, '#ffffff'); ell(ctx, 6, -4, 1.1, 1.1, 0, '#ffd84d', false);
-    ctx.restore();
+  const hat = opts.hat || L.hat;
+  if (hat) drawHat(ctx, hat, bob, t);
+  if (opts.weapon) drawWeapon(ctx, opts.weapon, bob, t, opts.firing, opts.loaded);
+  ctx.restore();
+}
+
+/* Weapons held by the pony (pony coordinates, facing right). */
+function drawWeapon(ctx, w, bob, t, firing, loaded) {
+  ctx.save();
+  if (w === 'minigun') {
+    ctx.translate(12, -24 + bob + (firing ? Math.sin(t * 90) * 0.8 : 0));
+    ctx.fillStyle = '#4b5563'; ctx.fillRect(-2, 3, 4, 8);
+    ctx.beginPath(); ctx.roundRect(-8, -5, 18, 10, 2); ctx.fillStyle = '#6b7280'; ctx.fill(); ctx.strokeStyle = LINE_COL; ctx.stroke();
+    const spin = firing ? (t * 40) % 3 | 0 : 0;
+    for (let i = 0; i < 3; i++) {
+      ctx.fillStyle = (i + spin) % 3 === 0 ? '#d1d5db' : '#9ca3af';
+      ctx.fillRect(10, -4 + i * 3, 17, 2.2);
+    }
+    ctx.fillStyle = '#374151'; ctx.fillRect(10, -5, 3, 10); ctx.fillRect(24, -5, 3, 10);
+    ctx.fillStyle = '#d4a017'; for (let i = 0; i < 4; i++) ctx.fillRect(-6 + i * 3, 5, 2, 4);
+    if (firing && (t * 30 | 0) % 2) {
+      ctx.fillStyle = '#ffd60a'; ctx.beginPath();
+      ctx.moveTo(28, 0); ctx.lineTo(36, -5); ctx.lineTo(34, 0); ctx.lineTo(38, 4); ctx.closePath(); ctx.fill();
+    }
+  } else if (w === 'rocket') {
+    ctx.translate(0, -40 + bob); ctx.rotate(-0.06);
+    ctx.fillStyle = '#365314'; ctx.fillRect(4, 3, 3, 7);
+    ctx.beginPath(); ctx.roundRect(-16, -4.5, 44, 9, 3); ctx.fillStyle = '#4d7c0f'; ctx.fill(); ctx.strokeStyle = LINE_COL; ctx.stroke();
+    ctx.fillStyle = '#3f6212'; ctx.fillRect(-16, -5, 4, 10); ctx.fillRect(24, -5.5, 4, 11);
+    ctx.fillStyle = '#ffd60a'; ctx.fillRect(0, -4.5, 3, 9);
+    if (loaded) {
+      ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(28, -3.5); ctx.lineTo(35, 0); ctx.lineTo(28, 3.5); ctx.closePath(); ctx.fill();
+    }
   }
   ctx.restore();
 }

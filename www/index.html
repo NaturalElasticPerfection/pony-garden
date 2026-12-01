@@ -36,11 +36,12 @@
       <p><b>Walk</b> with the ◀ ▶ buttons (or arrow keys).</p>
       <p><b>Pick a tool</b> at the top: 🌱 seeds, 💧 watering can, 💩 poop, ⛏ hoe. Tap the 🌱 tool again, or 📖, to open the seed book with <b>100 magical plants</b>.</p>
       <p><b>The big round button</b> uses your tool on the glowing spot in front of your pony. Hold it to plant many in a row. Plants can grow on top of each other: the newest one is in front.</p>
-      <p><b>Water</b> makes plants grow about 3× faster. Fill your can at the <b>well</b> on the far left.</p>
-      <p><b>Chicken poop</b> from the <b>coop</b> makes plants grow even faster.</p>
+      <p><b>Plants only grow with chicken poop</b> 💩 from the <b>coop</b>. With poop <i>and</i> water they keep growing forever, with no size limit! Fill your water can at the <b>well</b> on the far left.</p>
       <p><b>The hoe</b> digs up the front plant on the spot (it blinks).</p>
       <p>Walk far to the right to visit the village of <b>Clover Hollow</b> and its ponies.</p>
       <p>Keep an eye on the <b>seagulls</b>... and on the <b>hungry plants</b> 😋</p>
+      <p>In the village: the <b>hat shop</b> 🎩 swaps poop for famous-looking hats, and the <b>Totally Legal Shop</b> 🕶️ swaps poop for... other things. Use the ✋ button to wield or put away what you bought. Wielding attracts the <b>police</b>. Put it away and they calm down. If they catch you, they take it.</p>
+      <p>Knocked-out ponies turn into <b>big poops</b> 🌟. Walk over one to pick it up, then use it on plants for a <b>dance party</b>!</p>
       <p class="dim">Your garden saves itself in this browser.</p>
       <button id="btn-help-back" class="big">OK!</button>
     </div>
@@ -78,11 +79,24 @@
     </div>
   </section>
 
+  <!-- ============ SHOPS ============ -->
+  <section id="screen-shop" class="overlay">
+    <div class="seeds-panel shop-panel">
+      <div class="seeds-head">
+        <h2 id="shop-title">Shop</h2>
+        <span id="shop-poop" class="poop-pill"></span>
+        <button id="btn-shop-close" class="round">✕</button>
+      </div>
+      <p id="shop-sub" class="shop-sub"></p>
+      <div id="shop-list"></div>
+    </div>
+  </section>
+
   <!-- ============ IN-GAME BUTTONS ============ -->
   <div id="hud" class="hidden">
     <div id="top-left">
       <button id="btn-menu" class="round" aria-label="Menu">☰</button>
-      <div id="res"><span id="res-water"></span><span id="res-poop"></span><span id="res-gulls" title="Seagulls eaten"></span></div>
+      <div id="res"><span id="res-water"></span><span id="res-poop"></span><span id="res-gulls" title="Seagulls eaten"></span><span id="res-big" class="hidden" title="Big poops"></span></div>
     </div>
     <div id="where"></div>
     <div id="tools">
@@ -91,17 +105,20 @@
       <button class="tool" data-tool="water"><i>💧</i><span>Water</span></button>
       <button class="tool" data-tool="poop"><i>💩</i><span>Poop</span></button>
       <button class="tool" data-tool="hoe"><i>⛏</i><span>Hoe</span></button>
+      <button id="tool-big" class="tool hidden" data-tool="bigpoop"><i>🌟</i><span>Big poop</span></button>
     </div>
     <div id="move">
       <button id="btn-left" class="pad" aria-label="Walk left">◀</button>
       <button id="btn-right" class="pad" aria-label="Walk right">▶</button>
     </div>
+    <button id="btn-weapon" class="hidden" aria-label="Wield or put away weapon">✋</button>
     <button id="btn-action"><span id="action-icon">🌱</span><span id="action-label">Plant</span></button>
     <div id="toast"></div>
   </div>
 
   <script src="js/config.js"></script>
   <script src="js/species.js"></script>
+  <script src="js/hats.js"></script>
   <script src="js/creatures.js"></script>
   <script src="js/world.js"></script>
   <script src="js/audio.js"></script>

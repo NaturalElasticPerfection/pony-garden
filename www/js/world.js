@@ -16,12 +16,14 @@ const PATH_Y = 340;
 const HOUSES = [
   { x: 4430, w: 110, h: 88,  wall: '#fff1c9', roof: '#ff8fab' },
   { x: 4610, w: 80,  h: 120, wall: '#d8f3ff', roof: '#8f7bff', tower: true },
-  { x: 4790, w: 120, h: 84,  wall: '#ffe0f0', roof: '#6cc5a0' },
+  { x: 4790, w: 124, h: 92,  wall: '#ffe0f0', roof: '#ff70a6', sign: 'HATS & MORE HATS', signCol: '#ff3d8b', shop: 'hats' },
   { x: 5140, w: 100, h: 98,  wall: '#e8ffd8', roof: '#ffb36b' },
-  { x: 5320, w: 130, h: 92,  wall: '#fff6e6', roof: '#c08cff' },
+  { x: 5320, w: 136, h: 92,  wall: '#5b5f73', roof: '#2b2d42', sign: 'TOTALLY LEGAL SHOP', signCol: '#39ff14', shop: 'legal' },
   { x: 5490, w: 80,  h: 125, wall: '#ffe9d6', roof: '#ff7b9c', tower: true },
 ];
 const FOUNTAIN_X = 4965;
+const SHOP_HATS_X = 4790;
+const SHOP_LEGAL_X = 5320;
 
 function hash(n) { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); }
 
@@ -251,6 +253,28 @@ const World = {
     ctx.fillStyle = shade(hs.roof, -0.15);
     ctx.beginPath(); ctx.moveTo(dx - 10, y); ctx.lineTo(dx - 10, y - 24); ctx.arc(dx, y - 24, 10, Math.PI, 0); ctx.lineTo(dx + 10, y); ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#ffe08a'; ctx.beginPath(); ctx.arc(dx + 5, y - 14, 1.8, 0, 7); ctx.fill();
+    if (hs.sign) {
+      const flick = hs.shop === 'legal' && Math.sin(t * 13) > 0.93 ? 0.35 : 1;
+      ctx.fillStyle = hs.shop === 'legal' ? '#111' : '#fff6fb'; ctx.strokeStyle = LINE_COL; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.roundRect(x - w / 2 + 5, y - h - 14, w - 10, 17, 4); ctx.fill(); ctx.stroke();
+      ctx.globalAlpha = flick; ctx.fillStyle = hs.signCol; ctx.font = 'bold 9.5px Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
+      if (hs.shop === 'legal') { ctx.shadowColor = hs.signCol; ctx.shadowBlur = 6; }
+      ctx.fillText(hs.sign, x, y - h - 2.5); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      if (hs.shop === 'hats') { ctx.save(); ctx.translate(x - w * 0.22 - 18, y - h * 0.62 - 6); drawHat(ctx, 'tophat', 58, t); ctx.restore(); }
+      if (hs.shop === 'legal') { ctx.fillStyle = '#fff'; ctx.font = 'bold 6px sans-serif'; ctx.fillText('no questions', x - w * 0.22, y - h * 0.3); ctx.fillText('asked :)', x - w * 0.22, y - h * 0.3 + 7); }
+    }
+  },
+
+  bigPoop(ctx, x, y, t) {
+    const w = 1 + Math.sin(t * 4 + x) * 0.04;
+    ctx.save(); ctx.translate(x, y); ctx.scale(w, 2 - w);
+    this.poop(ctx, 0, 0, 2.6);
+    ctx.restore();
+    sparkle(ctx, x + 10, y - 16 + Math.sin(t * 3 + x) * 2, 3, '#fff6a8');
+    for (let i = 0; i < 2; i++) { // cartoon flies
+      const a = t * 5 + i * 3 + x;
+      ctx.fillStyle = '#333'; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 12, y - 18 + Math.sin(a * 1.3) * 5, 1, 0, 7); ctx.fill();
+    }
   },
 
   drawFountain(ctx, x, t) {

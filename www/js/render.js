@@ -6,7 +6,7 @@
    ===================================================================== */
 
 const Render = {
-  canvas: null, ctx: null, dpr: 1, scale: 1, viewW: 800, viewH: VIEW_H, offY: 0, camX: 0,
+  canvas: null, ctx: null, shake: 0, dpr: 1, scale: 1, viewW: 800, viewH: VIEW_H, offY: 0, camX: 0,
 
   init(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
@@ -38,7 +38,9 @@ const Render = {
     ctx.setTransform(px, 0, 0, px, 0, 0);
     World.drawBackground(ctx, camX, this.viewW, this.viewH, this.offY, t);
 
-    ctx.save(); ctx.translate(0, this.offY);
+    let sx = 0, sy = 0;
+    if (this.shake > 0) { this.shake -= 1 / 60; sx = (Math.random() - 0.5) * 14 * this.shake; sy = (Math.random() - 0.5) * 14 * this.shake; }
+    ctx.save(); ctx.translate(sx, this.offY + sy);
     World.drawGround(ctx, camX, this.viewW);
     ctx.save(); ctx.translate(-camX, 0);
     World.drawStructures(ctx, camX, this.viewW, game, t);
@@ -51,11 +53,47 @@ const Render = {
     // target marker on the ground
     this.drawMarker(ctx, game, t);
 
-    // villagers, then you in front
+    // big poops waiting on the path
     const L = camX - 80, R = camX + this.viewW + 80;
+    for (const b of game.bigPoops) if (b.x > L && b.x < R) World.bigPoop(ctx, b.x, PATH_Y - 2, t);
+
+    // villagers, police, then you in front
     for (const n of game.npcs) if (n.x > L && n.x < R) drawPony(ctx, n.x, PATH_Y - 6, n.look, n.facing, n.phase, n.moving, t + n.x, 0.92);
+    for (const c of game.police) {
+      if (c.x < L || c.x > R) continue;
+      const look = c.swat ? SWAT_LOOK : POLICE_LOOK;
+      ctx.save();
+      if (c.flash > 0) ctx.globalAlpha = 0.5;
+      if (c.state === 'down') {
+        ctx.translate(c.x, PATH_Y - 2); ctx.rotate(-c.facing * 1.5 * c.fall);
+        drawPony(ctx, 0, 0, look, c.facing, 0, false, 0, c.swat ? 1 : 0.95, { ko: true });
+        if (c.timer < 1) { ctx.globalAlpha = 1 - c.timer; }
+      } else drawPony(ctx, c.x, PATH_Y - 1, look, c.facing, c.phase, c.moving, t + c.x, c.swat ? 1 : 0.95);
+      ctx.restore();
+      if (c.state === 'down') { // little stars
+        for (let i = 0; i < 3; i++) { const a = t * 4 + i * 2.1; sparkle(ctx, c.x + Math.cos(a) * 14, PATH_Y - 26 + Math.sin(a) * 4, 3, '#ffd60a'); }
+      }
+    }
     const P = game.player;
-    drawPony(ctx, P.x, PATH_Y + 2, PLAYER_LOOK, P.facing, P.phase, P.moving, t);
+    drawPony(ctx, P.x, PATH_Y + 2, PLAYER_LOOK, P.facing, P.phase, P.moving, t, 1,
+      { hat: game.hat, weapon: game.weapon, firing: game.input.fire && !!game.weapon, loaded: game.fireCool <= 0 });
+    if (game.stun > 0) for (let i = 0; i < 4; i++) { const a = t * 5 + i * 1.6; sparkle(ctx, P.x + Math.cos(a) * 16, PATH_Y - 70 + Math.sin(a) * 4, 3.5, '#ffd60a'); }
+    if (game.subdue > 0.02) {
+      ctx.fillStyle = 'rgba(255,255,255,0.9)'; ctx.beginPath(); ctx.roundRect(P.x - 24, PATH_Y - 84, 48, 8, 4); ctx.fill();
+      ctx.fillStyle = '#3b5bdb'; ctx.beginPath(); ctx.roundRect(P.x - 23, PATH_Y - 83, 46 * Math.min(1, game.subdue), 6, 3); ctx.fill();
+      ctx.font = 'bold 8px Trebuchet MS, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#1e3a8a'; ctx.fillText('getting subdued!', P.x, PATH_Y - 88);
+    }
+
+    // bullets and rockets
+    ctx.strokeStyle = '#ffd60a'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (const b of game.bullets) { ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x - Math.sign(b.vx) * 10, b.y); ctx.stroke(); }
+    for (const r of game.rockets) {
+      ctx.save(); ctx.translate(r.x, r.y); ctx.scale(r.dir, 1);
+      ctx.fillStyle = '#ff9f1c'; ctx.beginPath(); ctx.moveTo(-10, -3); ctx.lineTo(-18 - Math.random() * 8, 0); ctx.lineTo(-10, 3); ctx.fill();
+      ctx.fillStyle = '#9ca3af'; ctx.fillRect(-10, -3, 14, 6);
+      ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(4, -3); ctx.lineTo(10, 0); ctx.lineTo(4, 3); ctx.fill();
+      ctx.restore();
+    }
 
     // butterflies, gulls
     for (const b of game.butterflies) if (b.x > L && b.x < R) drawButterfly(ctx, b.x, b.y, b.col, b.flap);
@@ -83,7 +121,12 @@ const Render = {
       // wet soil and poop under the plant
       if (p.wet > 0) { ctx.fillStyle = 'rgba(110,80,60,0.28)'; ctx.beginPath(); ctx.ellipse(p.x, by + 1, 12, 3.2, 0, 0, 7); ctx.fill(); }
       if (p.fert > 0) World.poop(ctx, p.x + 9, by + 2, 0.6);
-      if (p.g < 0.06) { this.drawSprout(ctx, p.x, by, p.g / 0.06); continue; }
+      if (p.g < 0.06) {
+        this.drawSprout(ctx, p.x, by, p.g / 0.06);
+        if (p.fert <= 0) { ctx.globalAlpha = 0.6 + Math.sin(t * 4) * 0.3; ctx.font = '9px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('💩?', p.x, by - 14); ctx.globalAlpha = 1; }
+        continue;
+      }
+      const dance = p.dance > 0 ? Math.min(1, p.dance) : 0;
       const k = game.growScale(p.g);
       ctx.save();
       if (p === hoeTarget) ctx.globalAlpha = 0.55 + Math.sin(t * 10) * 0.25;
@@ -94,6 +137,7 @@ const Render = {
         if (game.gulls.some(g => !g.caught && Math.abs(g.x - p.x) < 140)) open = 0.7;
         let lookX = hx, lookY = hy - 40;
         for (const g of game.gulls) if (!g.caught && Math.abs(g.x - p.x) < 200) { lookX = g.x - p.x; lookY = g.y - by; }
+        if (dance) { hx += Math.sin(t * 7 + p.sway) * 18 * k * dance; hy += Math.abs(Math.sin(t * 14)) * 6 * k * dance; }
         if (p.snap) {
           const S = p.snap;
           if (S.t < 0.22) { const e = 1 - Math.pow(1 - S.t / 0.22, 3); hx += (S.tx - hx) * e; hy += (S.ty - hy) * e; open = 1; }
@@ -104,9 +148,10 @@ const Render = {
         }
         drawHungry(ctx, s, k, hx, hy, open, lookX, lookY, t);
       } else {
-        const sp = SpriteCache.get(s, Math.min(px, 2.5));
-        const sway = Math.sin(t * 1.4 + p.sway + p.x * 0.01) * (s.size === 'L' ? 0.012 : 0.03);
-        ctx.translate(p.x, by); ctx.rotate(sway); ctx.scale(k, k);
+        const sp = SpriteCache.get(s, Math.min(px, 2.5), k > 1.5);
+        const sway = Math.sin(t * 1.4 + p.sway + p.x * 0.01) * (s.size === 'L' ? 0.012 : 0.03) + Math.sin(t * 7 + p.sway) * 0.3 * dance;
+        const hop = 1 - Math.abs(Math.sin(t * 14 + p.sway)) * 0.08 * dance;
+        ctx.translate(p.x, by); ctx.rotate(sway); ctx.scale(k * (2 - hop), k * hop);
         ctx.drawImage(sp.canvas, -sp.ox, -sp.oy, sp.w, sp.h);
       }
       ctx.restore();
@@ -153,7 +198,9 @@ const Render = {
         ctx.beginPath(); ctx.ellipse(0, 0, 5, 1.8, 0, 0, 7); ctx.fill();
         ctx.strokeStyle = '#b8c2cc'; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(-5, 0); ctx.lineTo(5, 0); ctx.stroke();
         ctx.restore();
-      } else if (q.type === 'drop') { ctx.beginPath(); ctx.ellipse(q.x, q.y, q.size * 0.7, q.size * 1.3, 0, 0, 7); ctx.fill(); }
+      } else if (q.type === 'smoke') { ctx.globalAlpha = a * 0.6; ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (1.6 - q.life / q.max), 0, 7); ctx.fill(); }
+      else if (q.type === 'fire') { ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (q.life / q.max + 0.3), 0, 7); ctx.fill(); }
+      else if (q.type === 'drop') { ctx.beginPath(); ctx.ellipse(q.x, q.y, q.size * 0.7, q.size * 1.3, 0, 0, 7); ctx.fill(); }
       else { ctx.beginPath(); ctx.arc(q.x, q.y, q.size, 0, 7); ctx.fill(); }
     }
     ctx.globalAlpha = 1;
@@ -171,7 +218,7 @@ const Render = {
 
   drawBubbles(ctx, game) {
     ctx.font = 'bold 10px Trebuchet MS, sans-serif'; ctx.textAlign = 'center';
-    for (const n of game.npcs) {
+    for (const n of [...game.npcs, ...game.police]) {
       if (!n.bubble) continue;
       const x = n.x, y = PATH_Y - 78;
       const w = ctx.measureText(n.bubble.text).width + 14;
@@ -180,7 +227,7 @@ const Render = {
       ctx.beginPath(); ctx.roundRect(x - w / 2, y - 16, w, 20, 8); ctx.fill(); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(x - 4, y + 4); ctx.lineTo(x + 2, y + 11); ctx.lineTo(x + 5, y + 4); ctx.fillStyle = '#ffffff'; ctx.fill();
       ctx.fillStyle = '#6a3d7a'; ctx.fillText(n.bubble.text, x, y - 2.5);
-      ctx.font = '8px Trebuchet MS, sans-serif'; ctx.fillStyle = '#a07ab0'; ctx.fillText(n.name, x, PATH_Y + 10);
+      ctx.font = '8px Trebuchet MS, sans-serif'; ctx.fillStyle = '#a07ab0'; if (n.name) ctx.fillText(n.name, x, PATH_Y + 10);
       ctx.font = 'bold 10px Trebuchet MS, sans-serif';
     }
     ctx.globalAlpha = 1;
